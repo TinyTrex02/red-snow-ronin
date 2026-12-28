@@ -2,7 +2,9 @@
 {
 const $ = id => document.getElementById(id);
 const touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rsr-' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('rsr-' + k, JSON.stringify(v)); } catch {} } };
+// Open the page with #dev for unlimited coins. Coins and robes are not saved in this mode, so the real save stays as it was.
+const dev = location.hash === '#dev'; addEventListener('hashchange', () => location.reload());
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('rsr-' + k)) ?? d; } catch { return d; } }, set(k, v) { if (dev && ['coins', 'robes', 'robe'].includes(k)) return; try { localStorage.setItem('rsr-' + k, JSON.stringify(v)); } catch {} } };
 DEF.mark = b => { b.add(new T.RingGeometry(.78, .92, 28), 0xff4a28, 0, .05, 0, { glow: 1, rx: -Math.PI / 2 }).add(new T.RingGeometry(.3, .36, 20), 0xff4a28, 0, .05, 0, { glow: 1, rx: -Math.PI / 2 }).pool(0, 0, 3.4, 0x9c2411, .06); };
 
 // ---------- state ----------
@@ -12,7 +14,7 @@ const ROBES = [
   { n: 'Crimson', c: 400, robe: 0xb5281a, trim: 0x1a1012, pants: 0x3a1410, scarf: 0xf3e6d4 },
   { n: 'Shogun', c: 900, robe: 0x1a1216, trim: 0xffb84e, pants: 0x4a1710, scarf: 0xffb84e, straw: 0xe0a040 }
 ];
-let bank = store.get('coins', 0), best = store.get('best', 0), owned = store.get('robes', [0]), robe = store.get('robe', 0), seen = store.get('seen', {});
+let bank = dev ? Infinity : store.get('coins', 0), best = store.get('best', 0), owned = store.get('robes', [0]), robe = store.get('robe', 0), seen = store.get('seen', {});
 const G = { mode: 'menu', t: 0, dist: 0, v: 0, score: 0, coins: 0, mult: 1, focus: 0, moon: 0, heat: 0, ev: null, hold: false, cur: -60, shake: 0, slow: 1, kills: 0, zone: 0, level: 0 };
 const p = { lane: 0, prev: 0, laneT: 9, x: 0, y: 0, vy: 0, ground: true, slide: 0, slash: 0, inv: 0, board: 0, umb: 0, cat: 0, sky: 0, buf: 0, glide: false, h: 1.6 };
 let ents = [], scen = [], shots = [];
@@ -406,7 +408,7 @@ const paintSound = () => document.querySelectorAll('.snd').forEach(b => { b.text
 document.querySelectorAll('.snd').forEach(b => b.addEventListener('click', toggleSound)); if (store.get('mute', false)) Snd.mute(true); paintSound();
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', () => pause(true));
 function shop() {
-  $('bank').textContent = bank; $('best').textContent = best.toLocaleString('en-US');
+  $('bank').textContent = dev ? 'unlimited' : bank; $('best').textContent = best.toLocaleString('en-US');
   $('robes').innerHTML = ROBES.map((r, i) => `<button data-i="${i}" id="robe${i}" aria-pressed="${i === robe}" ${!owned.includes(i) && bank < r.c ? 'disabled' : ''}><span style="background:linear-gradient(135deg,#${r.robe.toString(16).padStart(6, 0)} 60%,#${r.scarf.toString(16).padStart(6, 0)} 60%)"></span>${r.n}<small>${i === robe ? 'Worn' : owned.includes(i) ? 'Owned' : r.c + ' coins'}</small></button>`).join('');
 }
 $('robes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; if (!owned.includes(i)) { if (bank < ROBES[i].c) return; bank -= ROBES[i].c; owned.push(i); store.set('robes', owned); store.set('coins', bank); } robe = i; store.set('robe', i); dress(); shop(); $('robe' + i).focus(); });
