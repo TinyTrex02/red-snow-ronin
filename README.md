@@ -4,12 +4,12 @@ A 3D endless runner for the browser. You are a samurai with a price on your head
 
 **Play it here: [tinytrex02.github.io/red-snow-ronin](https://tinytrex02.github.io/red-snow-ronin/)** (computer or phone, nothing to install)
 
-![The ronin running towards a festival dragon that snakes across a snowy city street](docs/screenshot.jpg)
+![The ronin running through snow towards a red torii gate while a festival dragon snakes across the road and bandits close in](docs/screenshot.jpg)
 
 | | |
 | --- | --- |
-| ![A bandit blocks the road with the combo 3 4 1 above his head](docs/duel.jpg) **Duels.** Type the numbers to throw shuriken before he lunges. | ![Riding a red dragon above temple roofs towards a pagoda](docs/dragon-ride.jpg) **Dragon ride.** Grab a pearl and fly over the city. |
-| ![The Oni in front of a huge red moon](docs/red-moon.jpg) **Red Moon and the Oni.** Smash through everything, then face the boss. | ![Title screen with the ronin beside a petrol station](docs/title.jpg) **Title screen.** Spend your coins on new robes. |
+| ![A shuriken hits a bandit on a snowy city street, with the combo 4 2 3 2 1 above him](docs/duel.jpg) **Duels.** Type the numbers to throw shuriken before he lunges. | ![Riding a scaled red dragon above snowy temple roofs towards a pagoda](docs/dragon-ride.jpg) **Dragon ride.** Grab a pearl and fly over the city. |
+| ![The ronin chased by three bandits towards the Oni under a huge red moon](docs/red-moon.jpg) **Red Moon and the Oni.** Smash through everything, then face the boss. | ![Title screen with the ronin and a snow-covered car beside a petrol station](docs/title.jpg) **Title screen.** Spend your coins on new robes. |
 
 ## Controls
 
@@ -53,19 +53,35 @@ cd red-snow-ronin
 python3 -m http.server 8000
 ```
 
-Then go to http://localhost:8000. You need to be online, because Three.js and the fonts load from CDNs.
+Then go to http://localhost:8000. It needs a server, so opening `index.html` directly will not work. The first load is about 25 MB.
+
+The picture adjusts itself to your device. To set it yourself, use the **Graphics** button in the menu or on the pause screen: auto, high, medium, low or lowest.
 
 ## Code
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | Page, menus, HUD and styles |
-| `js/world.js` | Three.js scene, shaders, wet road reflections, snow, and every model |
+| `js/boot.js` | Loads Three.js, the textures and the models, then starts the game |
+| `js/engine.js` | Lighting, shadows, sky, wet road reflections, snow and the film-style finish |
+| `js/models.js` | Streets, buildings, vehicles, obstacles and the look of each district |
+| `js/people.js` | Samurai, bandits, Oni and dragon: skeletons, animation and cloth |
 | `js/game.js` | Rules, course generation, enemies, input, camera and game loop |
 | `js/audio.js` | Synthesised music and sound effects (Web Audio) |
+| `assets/` | Packed textures and models |
+| `tools/` | Scripts that rebuild `assets/` |
+| `vendor/` | Three.js r188 |
 
-All models, textures and sounds are generated in code. There are no asset files.
+To rebuild the assets you need Python with NumPy and Pillow, and Blender 5:
+
+```sh
+python3 tools/fetch.py
+python3 tools/pack.py
+blender -b --python tools/sculpt.py
+```
+
+The first script downloads about 100 MB of scans into `raw/`.
 
 ## Credits
 
-Built with [Three.js](https://threejs.org). The mood is inspired by the [Nocturne series](https://www.instagram.com/p/DhX8iR-E6We/) by [@_artsopolis](https://www.instagram.com/_artsopolis/). None of their images are used in the game.
+Built with [Three.js](https://threejs.org). Scanned materials and some props come from [Poly Haven](https://polyhaven.com) (CC0). The characters were made in Blender for this game. The mood is inspired by the [Nocturne series](https://www.instagram.com/p/DhX8iR-E6We/) by [@_artsopolis](https://www.instagram.com/_artsopolis/). None of their images are used in the game.
