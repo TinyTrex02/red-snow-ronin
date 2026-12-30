@@ -28,10 +28,9 @@ const gang = [0, 1, 2].map(i => { const f = makeFighter({ robe: [0x3b1512, 0x1d1
 const foes = [0, 1, 2].map(i => { const f = makeFighter({ robe: [0xa82a18, 0x2a1d22, 0xc9c4cc][i], pants: 0x171012, trim: [CREAM, RED, RED][i], mask: 1, hat: ['jingasa', 'band', 'kasa'][i], armed: 1 }); f.root.visible = false; scene.add(f.root); return f; });
 const oni = makeFighter({ robe: 0x5a1a12, pants: 0x1a1012, trim: 0xffb060, oni: 1 }); oni.root.scale.setScalar(3.4); oni.root.visible = false; scene.add(oni.root);
 const ride = new Dragon(20), cross = [new Dragon(26), new Dragon(26)];
-const warn = [-1, 0, 1].map(l => { const m = new T.Mesh(new T.PlaneGeometry(2.1, 60, 1, 30), bendy(new T.MeshBasicMaterial({ color: 0xff3a1c, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false }))); m.rotation.x = -Math.PI / 2; m.position.set(l * LANE, .05, -24); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
-const arc = new T.Mesh(new T.RingGeometry(1, 1.75, 30, 1, .15, Math.PI - .3), bendy(new T.MeshBasicMaterial({ color: 0xffdcc8, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false, fog: false }))); arc.visible = false; scene.add(arc);
-const landMat = new T.MeshBasicMaterial({ vertexColors: true, fog: false, side: T.DoubleSide, transparent: true });
-const lands = LAND.map((f, i) => { const b = new Builder(); f(b); const m = new T.Mesh(b.make().lit, landMat.clone()); m.position.set([0, 0, 0, -18][i], -140, -235); m.renderOrder = -5; m.frustumCulled = false; scene.add(m); return m; });
+const warn = [-1, 0, 1].map(l => { const m = new T.Mesh(new T.PlaneGeometry(2.1, 60, 1, 30), hook(new T.MeshBasicMaterial({ color: new T.Color(3, .35, .1), transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, fog: false }), null, 'flat')); m.rotation.x = -Math.PI / 2; m.position.set(l * LANE, .05, -24); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
+const arc = new T.Mesh(new T.RingGeometry(1, 1.75, 30, 1, .15, Math.PI - .3), hook(new T.MeshBasicMaterial({ color: new T.Color(3.4, 2.4, 1.9), transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false, fog: false }), null, 'flat')); arc.visible = false; scene.add(arc);
+const landMat = mland(), lands = LAND.map((f, i) => { const b = new Builder(); f(b); const m = new T.Mesh(b.make().lit, landMat); m.position.set([0, 0, 0, -18][i], -140, -235); m.renderOrder = -5; m.frustumCulled = false; scene.add(m); return m; });
 
 // ---------- interface ----------
 const jpHint = (a, b) => touch ? b : a;
@@ -259,15 +258,26 @@ function stage() { // the title scene: a parked car outside the petrol station
 }
 
 // ---------- main update ----------
-const col = { top: new T.Color(ZONES[0].top), hor: new T.Color(ZONES[0].hor) }, tmp = new T.Color(); let snowAmt = .12, railAmt = 0, sunAmt = 0;
+const sunAt = (M, Z) => new T.Vector3(...(Z.disc ? [-.2, .235, -1] : [-.5, .42, -1])).normalize();
+const L0 = ZONES.map(z => ({ top: new T.Color(z.top), haze: new T.Color(z.haze), sun: new T.Color(z.sun), dir: sunAt(0, z) })), now = { top: L0[0].top.clone(), haze: L0[0].haze.clone(), sun: L0[0].sun.clone(), key: ZONES[0].key, env: 1 }; let snowAmt = .12, railAmt = 0, envI = -1, envK = 1;
+const ENV = L0.map((l, i) => bakeEnv(() => { skyU.top.value.copy(l.top); U.haze.value.copy(l.haze); U.sunC.value.copy(l.sun).multiplyScalar(ZONES[i].key * .5); U.sunD.value.copy(l.dir); skyU.disc.value = 0; skyU.moon.value = 0; }));
 function mood(dt) {
-  const zi = Math.floor((G.dist + (G.mode === 'menu' ? 0 : 40)) / 620) % 4, Z = ZONES[zi], k = G.mode === 'menu' ? 9 : .7;
+  const zi = Math.floor((G.dist + (G.mode === 'menu' ? 0 : 40)) / 620) % 4, Z = ZONES[zi], k = G.mode === 'menu' ? 9 : .7, M = G.moon > 0, e = M ? 4 : zi, t = L0[e], q = 1 - Math.exp(-dt * (M ? 5 : k));
   if (zi !== G.zone) { G.zone = zi; if (G.mode === 'run' && G.dist > 30) { banner(Z.jp, Z.name); gain(500, '', 0); } }
-  const M = G.moon > 0;
-  tmp.set(M ? 0x2a0604 : Z.top); col.top.lerp(tmp, 1 - Math.exp(-dt * (M ? 5 : k))); tmp.set(M ? 0xd02a12 : Z.hor); col.hor.lerp(tmp, 1 - Math.exp(-dt * (M ? 5 : k)));
-  snowAmt = damp(snowAmt, Z.snow, k, dt); railAmt = damp(railAmt, Z.rails, k, dt); sunAmt = damp(sunAmt, M ? 0 : Z.sun, k, dt);
-  skyU.top.value.copy(col.top); skyU.hor.value.copy(col.hor); skyU.sun.value = sunAmt; skyU.moon.value = damp(skyU.moon.value, M ? 1 : 0, 4, dt); scene.fog.color.copy(col.hor); roadU.snow.value = snowAmt; roadU.rails.value = railAmt;
+  now.top.lerp(t.top, q); now.haze.lerp(t.haze, q); now.sun.lerp(t.sun, q); now.key += (ZONES[e].key - now.key) * q; U.sunD.value.lerp(t.dir, q).normalize(); scene.fog.density += (ZONES[e].dens - scene.fog.density) * q;
+  snowAmt = damp(snowAmt, Z.snow, k, dt); railAmt = damp(railAmt, Z.rails, k, dt);
+  skyU.top.value.copy(now.top); U.haze.value.copy(now.haze); U.sunC.value.copy(now.sun).multiplyScalar(now.key * .5); skyU.disc.value = damp(skyU.disc.value, Z.disc && !M ? 1 : 0, k, dt); skyU.moon.value = damp(skyU.moon.value, M ? 1 : 0, 4, dt);
+  // swap the sky light while it is dimmed, so districts melt into each other
+  if (envI !== e) { envK = Math.max(0, envK - dt * (envI < 0 ? 99 : 1.6)); if (!envK) { envI = e; scene.environment = ENV[e]; } } else envK = Math.min(1, envK + dt * 1.2); scene.environmentIntensity = (.55 + .45 * envK) * 1.9;
+  key.color.copy(now.sun).lerp(tmpW, .25); key.intensity = now.key * 1.25; key.target.position.set(0, 0, -19); key.position.copy(U.sunD.value).multiplyScalar(85).add(key.target.position); hemi.color.copy(now.top).lerp(tmpB, .8); hemi.groundColor.copy(now.haze).multiplyScalar(.6); hemi.intensity = 1.15;
+  U.snow.value = .32 + snowAmt * .5; roadU.snow.value = snowAmt; roadU.rails.value = railAmt; snowU.lc.value.copy(now.haze).multiplyScalar(1.6).add(tmpS);
   lands.forEach((m, i) => { m.position.y = damp(m.position.y, i === zi && !M ? 0 : -150, i === zi ? .9 : .6, dt); m.visible = m.position.y > -125; m.position.x = [0, 0, 0, -18][i] + U.bend.value.x * 24000 - p.x * .4; });
+}
+const tmpW = new T.Color(1, .93, .88), tmpB = new T.Color(.42, .5, .72), tmpS = new T.Color(.42, .43, .5);
+// the four lamps nearest the runner light the street for real; the rest use painted pools of light
+const near = []; function lampLight() {
+  near.length = 0; for (const o of [...scen, ...ents.map(e => e.o), ...ents.map(e => e.o2)]) if (o && o.userData.lamps && o.userData.lamps.length && o.visible && o.position.z > -40) for (const l of o.userData.lamps) { const c = Math.cos(o.rotation.y), s = Math.sin(o.rotation.y), x = o.position.x + l.x * c + l.z * s, z = o.position.z - l.x * s + l.z * c, d = Math.abs(z + 4) + Math.abs(x) * .3; if (z > -24 && z < 9) near.push({ x: x + U.bend.value.x * Math.max(0, -z - 6) ** 2, y: o.position.y + l.y, z, d, l }); }
+  near.sort((a, b) => a.d - b.d); const cut = near.length > 4 ? near[4].d : 24; LAMPS.forEach((L, i) => { const n = near[i]; if (!n) { L.intensity = 0; return; } L.position.set(n.x, n.y, n.z); L.color.set(n.l.c); L.intensity = 13 * n.l.p * clamp((cut - n.d) / 4, 0, 1); });
 }
 function platform() { // height of whatever is under the player's feet
   let g = 0; for (const e of ents) if (e.top && !e.fl && Math.abs(e.x - p.x) < e.hw + .22 && Math.abs(e.z) < e.hz + .3) { const h = e.ramp ? clamp((e.z + e.hz) / (2 * e.hz), 0, 1) * e.y1 : e.y1; if (e.ramp || p.y >= h - .6) if (h > g) { g = h; p.on = e.k; } } return g;
@@ -327,7 +337,7 @@ function grab(w) {
   if (w === 'pkPearl') { p.sky = 10; p.fall = 0; p.slide = 0; ride.g.position.set(0, 0, 0); banner('昇龍', 'Ride the dragon'); Snd.play('roar'); Snd.st.mode = 'sky'; let l = p.lane; for (let i = 0; i < 9; i++) { const n = clamp(l + pick([-1, 0, 1]), -1, 1); for (let j = 0; j < 7; j++) K.coin(lerp(l, n, clamp((j - 4) / 3, 0, 1)) * LANE, 14 + Math.sin(i + j * .4) * .4, -30 - i * 22 - j * 2.6); l = n; } }
 }
 function update(dt) {
-  G.t += dt; snowU.t.value += dt; const run = G.mode === 'run', dead = G.mode === 'dead';
+  G.t += dt; U.t.value += dt; const run = G.mode === 'run', dead = G.mode === 'dead';
   G.slow = damp(G.slow, 1, 1.6, dt); if (run || dead) dt *= clamp(G.slow, .2, 1);
   if (run) {
     G.level = Math.floor(G.dist / 450); const tv = Math.min(34, 16.5 + G.dist * .0052) * (G.moon > 0 ? 1.45 : 1) * (p.sky > 0 ? 1.35 : 1) * (p.board > 0 ? 1.08 : 1) * (p.inv > 0 && G.heat > 5 ? .82 : 1) * (G.ev && G.ev.k !== 'bikes' ? .92 : 1);
@@ -356,10 +366,10 @@ function update(dt) {
   boardM.visible = onB && p.sky <= 0; boardM.position.set(p.x, p.y + .02, 0); boardM.rotation.set(0, H.rotation.y * .6, hero.flip * 12.56); if (onB && p.ground && run && Math.random() < .5) FX.emit(1, p.x, p.y + .1, .7, SNOW, { sp: 2, up: 1 });
   umbM.visible = p.umb > 0 && !p.ground && p.sky <= 0; umbM.position.set(p.x + .1, p.y + .1, 0); umbM.rotation.z = (p.x - p.lane * LANE) * .15; if (umbM.visible) hero.aR.rotation.x = 2.9;
   if (run && p.ground && !onB && p.y < .1 && Math.random() < .3) FX.emit(1, p.x + rnd(-.2, .2), .08, .3, SNOW, { sp: 1.6, up: 1, s: .1 });
-  const by = H.position.y + hero.body.position.y; scarf.tick(p.x + H.rotation.z * -.9, by + (hero.body.rotation.x < -.2 ? .62 : p.slide > 0 && run ? .5 : .76), (p.slide > 0 && run ? .75 : .1) + (hero.body.rotation.x < -.2 ? -.16 : .1), G.t, G.mode === 'menu' || dead ? 0 : G.v);
+  const by = H.position.y + hero.body.position.y; scarf.tick(p.x + H.rotation.z * -.9, by + (p.slide > 0 && run ? .45 : .6), (p.slide > 0 && run ? .7 : hero.body.rotation.x < -.2 ? -.06 : .12), G.t, G.mode === 'menu' || dead ? 0 : G.v);
   arc.visible = p.slash > 0 && run; if (arc.visible) { const t = 1 - p.slash / .28; arc.position.set(p.x, p.y + 1.05, -.5); arc.rotation.set(-Math.PI / 2 + .25, 0, lerp(-1.1, .9, t)); arc.scale.setScalar(.9 + t * .7); arc.material.opacity = 1 - t * t; }
   gang.forEach((f, i) => { const tz = dead ? [1.3, 1.5, -1.6][i] : G.heat > 0 ? [2.5, 2.9, 4][i] : 14; f.z = damp(f.z, tz, dead ? 2.4 : G.heat > 0 ? 3 : .9, dt); f.x = damp(f.x, p.x + [-1.7, 1.75, .3][i], 5, dt); f.root.visible = f.z < 6.6; f.root.position.set(f.x, damp(f.root.position.y, p.sky > 0 ? 0 : p.y, 7, dt), f.z); f.root.rotation.y = dead ? [-.9, .9, Math.PI][i] * clamp(G.deadT, 0, 1) : 0; animate(f, dt, dead && G.deadT > .9 ? 'stand' : 'run', G.v / 20 + .1); if (!dead && G.heat > 0) f.aR.rotation.x = 2.2 + Math.sin(G.t * 6 + i) * .5; });
-  mood(dt); FX.tick(dt, ds); Snd.st.tense = clamp(G.heat / 5, G.level * .1, 1); Snd.st.bpm = 126 + Math.min(34, G.dist * .01); Snd.tick(G.v);
+  mood(dt); lampLight(); FX.tick(dt, ds); Snd.st.tense = clamp(G.heat / 5, G.level * .1, 1); Snd.st.bpm = 126 + Math.min(34, G.dist * .01); Snd.tick(G.v);
   if (hintT > 0 && (hintT -= dt) <= 0) $('hint').className = '';
   view(dt, ds); if (run) hud();
 }
@@ -371,20 +381,34 @@ function view(dt, ds) {
   cp.set(lerp(mx + Math.sin(G.t * .22) * .15, p.x * .74, k), lerp(1.55, 3.75 + tall * .5 + camY * .93, k), lerp(6.6 + tall * 2.4, 6.7 + tall * 1.6 + dz, k));
   cl.set(lerp(tall ? 1.6 : -.4, p.x * .62, k), lerp(tall ? 2.5 : 2.75, 1.45 + camY * .9, k), -7);
   cam.position.copy(cp).add(_v.set(rnd(-s, s), rnd(-s, s), 0)); fovK = damp(fovK, calm ? 0 : clamp((G.v - 15) * .55, 0, 14) + (G.moon > 0 ? 6 : 0), 3, dt); cam.fov = 54 + tall * 14 + fovK * k; cam.aspect = asp; cam.up.set(calm ? 0 : -U.bend.value.x * 45 * k, 1, 0); cam.lookAt(cl); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  sky.position.copy(cam.position); snowU.dz.value = (snowU.dz.value + ds) % 66; snowU.st.value = calm ? 0 : clamp((G.v - 12) * .06, 0, 1.7) * k; snowU.cx.value = cam.position.x; snowU.cy.value = Math.max(0, cam.position.y - 5); roadU.dist.value = G.dist % 4096;
+  sky.position.copy(cam.position); snowU.dz.value = (snowU.dz.value + ds) % 66; snowU.st.value = calm ? 0 : clamp((G.v - 12) * .06, 0, 1.7) * k; snowU.cx.value = cam.position.x; snowU.cy.value = Math.max(0, cam.position.y - 5); roadU.dist.value = G.dist % 4096; outM.uniforms.spd.value = calm ? 0 : clamp((G.v - 17) / 22, 0, .8) * k;
 }
-let frame = 0, reflEvery = 1;
+const sunS = new T.Vector3(); let rayV = .3;
 function render() {
-  if (frame++ % reflEvery === 0) { // mirror the street into the wet asphalt
-    rcam.position.set(cam.position.x, -cam.position.y, cam.position.z); rcam.up.set(cam.up.x, -cam.up.y, 0); rcam.lookAt(cl.x, -cl.y, cl.z); rcam.fov = cam.fov; rcam.aspect = cam.aspect; rcam.updateProjectionMatrix(); rcam.updateMatrixWorld();
-    roadU.rm.value.multiplyMatrices(rcam.projectionMatrix, rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert());
-    road.visible = false; sky.position.copy(rcam.position); sky.scale.y = -1; renderer.setRenderTarget(rt); renderer.render(scene, rcam); renderer.setRenderTarget(null); road.visible = true; sky.scale.y = 1; sky.position.copy(cam.position);
-  }
-  renderer.render(scene, cam);
+  const all = [...scen, ...ents.map(e => e.o)]; renderer.info.reset();
+  const q = GFX[level], back = [], rest = []; for (const o of all) { const L = o.userData.lit, z = o.position.z; if (L) L.castShadow = z > -q.cast && z < 14; if (o.visible && (z > 17 || z < -q.far)) { o.visible = false; rest.push(o); } }
+  for (const f of [...gang, ...foes]) if (f.root.visible) back.push(f.root);
+  // mirror the street into the wet asphalt
+  rcam.position.set(cam.position.x, -cam.position.y, cam.position.z); rcam.up.set(cam.up.x, -cam.up.y, 0); rcam.lookAt(cl.x, -cl.y, cl.z); rcam.fov = cam.fov; rcam.aspect = cam.aspect; rcam.updateProjectionMatrix(); rcam.updateMatrixWorld();
+  roadU.rm.value.multiplyMatrices(rcam.projectionMatrix, rcam.matrixWorldInverse.copy(rcam.matrixWorld).invert());
+  const hid = []; for (const o of all) if (o.visible && (o.position.z < -q.mir || o.position.z > 6)) { o.visible = false; hid.push(o); }
+  const sh = renderer.shadowMap; sh.autoUpdate = false; road.visible = false; for (const o of back) if (o.position.z > 1) { o.visible = false; hid.push(o); } sky.position.copy(rcam.position); sky.scale.y = -1; renderer.setRenderTarget(rt); renderer.render(scene, rcam); road.visible = true; sky.scale.y = 1; sky.position.copy(cam.position); hid.forEach(o => o.visible = true);
+  sh.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, cam);
+  sunS.copy(U.sunD.value).multiplyScalar(300).add(cam.position).project(cam); sunS.set(sunS.x * .5 + .5, sunS.y * .5 + .5, sunS.z < 1 ? 1 : 0); outM.uniforms.ray.value = .13; film(sunS); rest.forEach(o => o.visible = true);
 }
-let ratio = Math.min(devicePixelRatio || 1, 2);
-function size() { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); rt.setSize(Math.max(2, innerWidth * ratio * .42 | 0), Math.max(2, innerHeight * ratio * .42 | 0)); snowU.px.value = ratio * innerHeight / 900; }
-addEventListener('resize', size); size();
+// ---------- graphics settings ----------
+const GFX = {
+  high: { ratio: 1.6, px: 2.6e6, msaa: 4, shadow: 2048, ao: true, refl: .5, bloom: 6, far: 240, mir: 75, cast: 60 }, medium: { ratio: 1.2, px: 1.6e6, msaa: 4, shadow: 1536, ao: true, refl: .4, bloom: 5, far: 210, mir: 60, cast: 52 },
+  low: { ratio: 1, px: 1.0e6, msaa: 0, shadow: 1024, ao: false, refl: .33, bloom: 4, far: 160, mir: 42, cast: 38 }, lowest: { ratio: .75, px: .55e6, msaa: 0, shadow: 512, ao: false, refl: .25, bloom: 3, far: 125, mir: 30, cast: 26 }
+};
+const LEVELS = ['high', 'medium', 'low', 'lowest']; let gfx = GFX[ASSETS.gfx] ? ASSETS.gfx : 'auto', level = gfx === 'auto' ? ASSETS.hi ? 'high' : 'medium' : gfx;
+function size() {
+  const q = GFX[level], w = innerWidth, h = innerHeight; let k = Math.min(devicePixelRatio || 1, q.ratio); k = Math.min(k, Math.sqrt(q.px / (w * h))); Object.assign(Q, { msaa: q.msaa, ao: q.ao, refl: q.refl, bloom: q.bloom });
+  renderer.setPixelRatio(k); renderer.setSize(w, h, false); if (key.shadow.mapSize.x !== q.shadow) { key.shadow.mapSize.set(q.shadow, q.shadow); key.shadow.map?.dispose(); key.shadow.map = null; } targets(canvas.width, canvas.height); snowU.px.value = canvas.height / 900;
+}
+let tuned = gfx !== 'auto'; const paintGfx = () => document.querySelectorAll('.gfx').forEach(b => b.textContent = 'Graphics: ' + gfx);
+function cycleGfx() { const o = ['auto', ...LEVELS]; gfx = o[(o.indexOf(gfx) + 1) % o.length]; store.set('gfx', gfx); level = gfx === 'auto' ? 'high' : gfx; tuned = gfx !== 'auto'; was = null; acc = cnt = 0; size(); paintGfx(); if (G.mode === 'pause') render(); }
+addEventListener('resize', size);
 
 // ---------- input ----------
 const KEYS = { ArrowLeft: () => move(-1), KeyA: () => move(-1), ArrowRight: () => move(1), KeyD: () => move(1), ArrowUp: jump, KeyW: jump, Space: jump, ArrowDown: slide, KeyS: slide, KeyF: slash, KeyJ: slash, KeyE: moon, ShiftLeft: moon, Escape: () => pause(), KeyP: () => pause() };
@@ -407,6 +431,7 @@ function toggleSound() { Snd.mute(Snd.on); store.set('mute', !Snd.on); paintSoun
 const paintSound = () => document.querySelectorAll('.snd').forEach(b => { b.textContent = Snd.on ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', Snd.on); });
 document.querySelectorAll('.snd').forEach(b => b.addEventListener('click', toggleSound)); if (store.get('mute', false)) Snd.mute(true); paintSound();
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); }); addEventListener('blur', () => pause(true));
+document.querySelectorAll('.gfx').forEach(b => b.addEventListener('click', cycleGfx)); paintGfx();
 function shop() {
   $('bank').textContent = dev ? 'unlimited' : bank; $('best').textContent = best.toLocaleString('en-US');
   $('robes').innerHTML = ROBES.map((r, i) => `<button data-i="${i}" id="robe${i}" aria-pressed="${i === robe}" ${!owned.includes(i) && bank < r.c ? 'disabled' : ''}><span style="background:linear-gradient(135deg,#${r.robe.toString(16).padStart(6, 0)} 60%,#${r.scarf.toString(16).padStart(6, 0)} 60%)"></span>${r.n}<small>${i === robe ? 'Worn' : owned.includes(i) ? 'Owned' : r.c + ' coins'}</small></button>`).join('');
@@ -414,13 +439,10 @@ function shop() {
 $('robes').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; if (!owned.includes(i)) { if (bank < ROBES[i].c) return; bank -= ROBES[i].c; owned.push(i); store.set('robes', owned); store.set('coins', bank); } robe = i; store.set('robe', i); dress(); shop(); $('robe' + i).focus(); });
 
 // ---------- loop ----------
-menu();
-let last = 0, acc = 0, cnt = 0, tuned = false, was = null;
-// Lower the resolution on slow machines, but undo it if that did not help (a capped frame rate, not a slow GPU).
+let last = 0, acc = 0, cnt = 0, was = null; size(); menu();
+// On Auto, step down a level when frames run long, and undo it if that did not help (a capped frame rate, not a slow GPU).
 function adapt(a) {
-  if (was && a > was.a * .92) { ratio = was.ratio; reflEvery = was.reflEvery; size(); tuned = true; return; }
-  if (a < .022 || (ratio <= .8 && reflEvery > 1)) { was = null; return; }
-  was = { a, ratio, reflEvery }; if (ratio > 1) ratio = Math.max(1, ratio * .7); else if (reflEvery < 2) reflEvery = 2; else ratio = .8; size();
+  if (was && a > was.a * .9) { level = was.level; size(); tuned = true; return; } const i = LEVELS.indexOf(level); if (a < .0192 || i === LEVELS.length - 1) { was = null; return; } was = { a, level }; level = LEVELS[i + 1]; size();
 }
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; const dt = Math.min(.05, raw || .016); if (G.mode === 'pause') return;
@@ -428,5 +450,5 @@ function loop(now) {
   if (raw < .2 && !tuned) { acc += raw; if (++cnt === 90) { adapt(acc / 90); acc = cnt = 0; } }
 }
 requestAnimationFrame(loop);
-window.RSR = { G, p, quality(r, e = 1) { ratio = r; reflEvery = e; size(); }, get ratio() { return ratio; }, renderer, get ents() { return ents; }, update, render, start, move, jump, slide, slash, digit, moon, grab, START, PAT, K, clearAll };
+window.RSR = { G, p, hero, foes, gang, oni, cam, quality(l) { level = l; tuned = true; size(); }, get level() { return level; }, renderer, get ents() { return ents; }, get scen() { return scen; }, update, render, start, move, jump, slide, slash, digit, moon, grab, START, PAT, K, clearAll };
 }

@@ -7,9 +7,9 @@
 <style>
 :root{color-scheme:dark;--ink:#160b0a;--red:#e23a20;--paper:#f6e9d8;--glow:#ffc887;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#6d2115;color:var(--paper);font:500 16px/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#100607;color:var(--paper);font:500 16px/1.45 "Zen Kaku Gothic New",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,rgba(16,5,4,.5) 100%)}
+#load{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:26px;background:#100607;transition:opacity .8s;--p:0}#load span{font-family:"Yuji Syuku","Hiragino Mincho ProN",serif;font-size:clamp(90px,20vh,170px);line-height:1;color:var(--red)}#load i{width:180px;height:2px;background:linear-gradient(90deg,var(--paper) calc(var(--p)*100%),rgba(246,233,216,.2) 0)}#load.done{opacity:0;pointer-events:none}
 h1,h2,.jp,#seq b,#pad button{font-family:"Yuji Syuku","Hiragino Mincho ProN",serif;font-weight:400;margin:0}
 button{font:700 16px/1.2 "Zen Kaku Gothic New",system-ui,sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--glow);outline-offset:3px}
@@ -41,27 +41,26 @@ h1{font-size:clamp(34px,5vw,52px);line-height:1.05;padding-top:8px;max-width:7em
 #boss{position:absolute;left:50%;top:calc(24px + var(--st));transform:translateX(-50%);width:min(38vw,360px);text-align:center;font-weight:700}#boss::after{content:"";display:block;height:9px;margin-top:5px;background:linear-gradient(90deg,var(--red) calc(var(--h,1)*100%),rgba(22,8,6,.7) 0)}
 .veil{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(20,6,4,.5)}.card{display:flex;gap:30px;align-items:center}.card>.jp{font-size:clamp(120px,34vh,280px);line-height:1;color:var(--red);text-shadow:0 0 60px rgba(20,5,3,.6)}
 .card h2{font-size:32px;line-height:1.1}#fs{font:900 58px/1.1 "Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums;margin-top:12px}dl{display:flex;gap:26px;margin:18px 0 24px}dt{font-size:14px}dd{margin:0;font-weight:900;font-size:22px}
-#err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#6d2115}
+#err{position:fixed;inset:0;display:grid;place-items:center;padding:30px;text-align:center;background:#100607;z-index:10}
 @media(max-width:760px){#menu{padding-left:22px;padding-right:22px;background:linear-gradient(180deg,rgba(22,8,6,.35),transparent 40%,rgba(22,8,6,.72))}#menu .jp{font-size:92px}#keys{font-size:14px;gap:6px 14px}#menu p{font-size:16px}.card{flex-direction:column;gap:8px;text-align:center}.card>.jp{font-size:130px}dl,.card .row{justify-content:center}#ban{top:96px}#ban .jp{font-size:58px}#hint{font-size:16px;top:172px}#score{font-size:30px}#gap{width:112px}#gap div::after{right:calc(18px + var(--g,1)*78px)}#pad{bottom:calc(118px + var(--sb))}#seq b{width:42px;height:50px;font-size:28px}#boss{top:88px;width:56vw}}
 @media(max-height:560px){#keys,#menu p,.fine{display:none}#menu .jp{font-size:88px}}
 @media(pointer:coarse){#keys .k{display:none}}@media(pointer:fine){#keys .s{display:none}#pad{bottom:16px}#pad button{width:48px;height:46px;min-height:0;font-size:24px}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#ban.on{animation-duration:2.3s!important}.pop{animation-duration:.9s!important}}
 </style></head><body>
-<canvas id="c" aria-label="Game view"></canvas><div id="vig"></div>
+<canvas id="c" aria-label="Game view"></canvas>
 <main id="menu"><header><div class="jp" lang="ja">赤雪</div><div><h1>Red Snow Ronin</h1><p>Bandits want your head. Outrun them through four districts of a red winter night.</p></div></header>
-<div class="bot"><div class="row"><button class="main" id="go">Start running</button><button class="txt snd">Sound on</button><span>Best <strong id="best">0</strong></span><span>Coins <strong id="bank">0</strong></span></div>
+<div class="bot"><div class="row"><button class="main" id="go">Start running</button><button class="txt snd">Sound on</button><button class="txt gfx">Graphics: auto</button><span>Best <strong id="best">0</strong></span><span>Coins <strong id="bank">0</strong></span></div>
 <div id="robes" role="group" aria-label="Robes"></div>
 <div id="keys"><span class="k"><kbd>←</kbd><kbd>→</kbd> lanes</span><span class="k"><kbd>↑</kbd> jump</span><span class="k"><kbd>↓</kbd> slide</span><span class="k"><kbd>F</kbd> slash</span><span class="k"><kbd>1</kbd>–<kbd>4</kbd> shuriken</span><span class="k"><kbd>E</kbd> Red Moon</span><span class="s">Swipe to move, jump and slide. Tap to slash.</span></div>
-<div class="fine">Mood inspired by the Nocturne series by @_artsopolis. All models here are original.</div></div></main>
+<div class="fine">Mood inspired by the Nocturne series by @_artsopolis. Characters are original. Scanned materials and some props: Poly Haven (CC0).</div></div></main>
 <div id="hud" hidden><div id="tl"><span id="score">0</span><div><span id="dist">0 m</span><span id="mult">×1</span></div></div>
 <div id="tr"><span><i></i><span id="coins">0</span></span><button id="pb" aria-label="Pause"></button></div>
 <div id="boss" hidden>Oni</div><div id="ban"><span class="jp" id="bjp" lang="ja"></span><span id="ben"></span></div><div id="hint" role="status"></div><div id="pops"></div>
 <div id="seq" hidden></div><div id="pad" hidden><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button></div>
 <button id="moon"><span>Red<br>Moon</span></button><div id="pw"><span id="tb" hidden>Board</span><span id="tu" hidden>Umbrella</span><span id="tc" hidden>Lucky cat</span><span id="ts" hidden>Dragon</span></div><div id="gap">Bandits<div></div></div></div>
-<div id="pause" class="veil" hidden><div class="card"><div class="jp" lang="ja">休</div><div><h2>Paused</h2><div class="row" style="margin-top:20px"><button class="main" id="resume">Keep running</button><button class="txt snd">Sound on</button><button class="txt" id="quit">Quit to title</button></div></div></div></div>
+<div id="pause" class="veil" hidden><div class="card"><div class="jp" lang="ja">休</div><div><h2>Paused</h2><div class="row" style="margin-top:20px"><button class="main" id="resume">Keep running</button><button class="txt snd">Sound on</button><button class="txt gfx">Graphics: auto</button><button class="txt" id="quit">Quit to title</button></div></div></div></div>
 <div id="over" class="veil" hidden><div class="card"><div class="jp" lang="ja">敗</div><div><h2 id="why"></h2><div id="fs">0</div><div id="fr"></div><dl><div><dt>Distance</dt><dd id="fd"></dd></div><div><dt>Defeated</dt><dd id="fk"></dd></div><div><dt>Coins</dt><dd id="fc"></dd></div></dl><div class="row"><button class="main" id="again">Run again</button><button class="txt" id="home">Title and robes</button></div></div></div></div>
-<div id="err" hidden>This game needs WebGL, which this browser has turned off. Try another browser or device.</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>addEventListener('error',()=>{if(!window.RSR)document.getElementById('err').hidden=false})</script>
-<script src="js/world.js"></script><script src="js/audio.js"></script><script src="js/game.js"></script>
+<div id="err" hidden>The game could not start. It needs WebGL 2 and an internet connection. Try reloading, or use another browser.</div>
+<div id="load"><span lang="ja">赤雪</span><i></i></div>
+<script type="module" src="js/boot.js"></script>
 </body></html>
